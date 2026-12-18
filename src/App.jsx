@@ -93,8 +93,9 @@ function StatOutCubeLogo({ accent = '#f5df18', secondary = '#c084fc', bg = '#0c0
 // ============================================================================
 // UNIQUE STAND TAROT PORTRAITS (Faces for Humanoid Stands, Objects for Bound)
 // ============================================================================
-function StandTarotIcon({ standKey, color = '#f5df18', className = 'w-7 h-7' }) {
+function StandTarotIcon({ standKey, color = '#f5df18', className = 'w-7 h-7', x, y, width, height }) {
   const s = {
+    xmlns: 'http://www.w3.org/2000/svg',
     viewBox: '0 0 36 36',
     fill: 'none',
     stroke: color,
@@ -102,6 +103,10 @@ function StandTarotIcon({ standKey, color = '#f5df18', className = 'w-7 h-7' }) 
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     className,
+    ...(x !== undefined ? { x } : {}),
+    ...(y !== undefined ? { y } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {}),
     'aria-hidden': 'true'
   };
 
@@ -1913,6 +1918,7 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [pngModal, setPngModal] = useState(null);
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [headerManualCollapse, setHeaderManualCollapse] = useState(false);
 
@@ -1921,6 +1927,14 @@ export default function App() {
   const draggedRef = useRef(false);
   const lastScrollYRef = useRef(0);
   const cmdInputRef = useRef(null);
+  const standExportIconRef = useRef(null);
+
+  const closePngModal = () => {
+    setPngModal((prev) => {
+      if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+      return null;
+    });
+  };
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -2010,13 +2024,18 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((prev) => !prev);
-      } else if (e.key === 'Escape' && cmdOpen) {
-        setCmdOpen(false);
+      } else if (e.key === 'Escape') {
+        if (cmdOpen) setCmdOpen(false);
+        if (themeMenuOpen) setThemeMenuOpen(false);
+        setPngModal((prev) => {
+          if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+          return null;
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cmdOpen]);
+  }, [cmdOpen, themeMenuOpen]);
 
   useEffect(() => {
     if (cmdOpen) {
@@ -2445,133 +2464,212 @@ export default function App() {
       ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      const drawNode = (pt, label, val, color) => {
+      const drawRestAndExport = (standImg = null) => {
+        // Center Stand Icon Medallion on PNG Radar
+        ctx.save();
+        ctx.setLineDash([5, 4]);
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 34, 0, Math.PI * 2);
-        ctx.fillStyle = '#0d0f13';
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = color;
-        ctx.font = 'bold 11px "JetBrains Mono", monospace';
-        ctx.fillText(label, pt.x, pt.y - 6);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 18px "JetBrains Mono", monospace';
-        ctx.fillText(String(val), pt.x, pt.y + 14);
-        ctx.textAlign = 'left';
-      };
-      drawNode(vAbi, 'ABI', effectiveAbi, '#38bdf8');
-      drawNode(vHp, 'HP', totalHp, '#34d399');
-      drawNode(vStr, 'STR', totalStr, '#fb7185');
-
-      const statsX = 485;
-      const statBoxW = 205;
-      const statCards = [
-        { label: 'ACTIVE HEALTH', val: totalHp, sub: `${invHp} Inv ${formatSignedStat(acc.hp, 'Gear')}`, color: '#34d399' },
-        { label: 'ACTIVE STRENGTH', val: totalStr, sub: `${invStr} Inv ${formatSignedStat(acc.str, 'Gear')}`, color: '#fb7185' },
-        { label: 'ACTIVE ABILITY', val: effectiveAbi, sub: `${invAbi} Inv ${formatSignedStat(acc.abi, 'Gear')}${acc.dioMult ? ' ×1.2' : ''}`, color: '#38bdf8' }
-      ];
-      statCards.forEach((sc, i) => {
-        const sx = statsX + i * (statBoxW + 22);
-        drawRoundRect(ctx, sx, 214, statBoxW, 102, 12);
-        ctx.fillStyle = 'rgba(255,255,255,0.04)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.arc(cx, cy, 33, 0, Math.PI * 2);
+        ctx.strokeStyle = `${activeTheme.accent}88`;
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = sc.color;
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 27, 0, Math.PI * 2);
+        ctx.fillStyle = '#0b0d13';
+        ctx.fill();
+        ctx.strokeStyle = aura;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (standImg) {
+          ctx.drawImage(standImg, cx - 18, cy - 18, 36, 36);
+        }
+        ctx.restore();
+
+        const drawNode = (pt, label, val, color) => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 34, 0, Math.PI * 2);
+          ctx.fillStyle = '#0d0f13';
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = color;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillText(label, pt.x, pt.y - 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 18px "JetBrains Mono", monospace';
+          ctx.fillText(String(val), pt.x, pt.y + 14);
+          ctx.textAlign = 'left';
+        };
+        drawNode(vAbi, 'ABI', effectiveAbi, '#38bdf8');
+        drawNode(vHp, 'HP', totalHp, '#34d399');
+        drawNode(vStr, 'STR', totalStr, '#fb7185');
+
+        const statsX = 485;
+        const statBoxW = 205;
+        const statCards = [
+          { label: 'ACTIVE HEALTH', val: totalHp, sub: `${invHp} Inv ${formatSignedStat(acc.hp, 'Gear')}`, color: '#34d399' },
+          { label: 'ACTIVE STRENGTH', val: totalStr, sub: `${invStr} Inv ${formatSignedStat(acc.str, 'Gear')}`, color: '#fb7185' },
+          { label: 'ACTIVE ABILITY', val: effectiveAbi, sub: `${invAbi} Inv ${formatSignedStat(acc.abi, 'Gear')}${acc.dioMult ? ' ×1.2' : ''}`, color: '#38bdf8' }
+        ];
+        statCards.forEach((sc, i) => {
+          const sx = statsX + i * (statBoxW + 22);
+          drawRoundRect(ctx, sx, 214, statBoxW, 102, 12);
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = sc.color;
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillText(sc.label, sx + 16, 240);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 34px "Space Grotesk", sans-serif';
+          ctx.fillText(String(sc.val), sx + 16, 282);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '12px "JetBrains Mono", monospace';
+          ctx.fillText(sc.sub, sx + 16, 304);
+        });
+
+        drawRoundRect(ctx, statsX, 336, 659, 174, 12);
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.stroke();
+        ctx.fillStyle = activeTheme.accent;
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText('COMBAT TELEMETRY SUMMARY', statsX + 18, 364);
+
+        const teleItems = [
+          { k: 'Est. Max HP', v: `${estMaxHp} HP`, c: '#34d399' },
+          { k: 'Guard Pool Bonus', v: `+${guardBonusPct}%`, c: activeTheme.accent },
+          { k: 'Strength Mult', v: `${strMult.toFixed(2)}×`, c: '#fb7185' },
+          { k: 'Ability Mult', v: `${abiMult.toFixed(2)}×`, c: '#38bdf8' }
+        ];
+        teleItems.forEach((ti, i) => {
+          const tx = statsX + 18 + i * 160;
+          ctx.fillStyle = '#8b94a5';
+          ctx.font = '11px "Inter", sans-serif';
+          ctx.fillText(ti.k, tx, 392);
+          ctx.fillStyle = ti.c;
+          ctx.font = 'bold 20px "JetBrains Mono", monospace';
+          ctx.fillText(ti.v, tx, 418);
+        });
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.beginPath();
+        ctx.moveTo(statsX + 18, 434);
+        ctx.lineTo(statsX + 641, 434);
+        ctx.stroke();
+
+        const cardMoves = useUniversalDmg ? UNIVERSAL_MOVES : activeTpl.moves;
+        cardMoves.slice(0, 2).forEach((m, i) => {
+          const mx = statsX + 18 + i * 320;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '12px "Inter", sans-serif';
+          ctx.fillText(m.name.slice(0, 32), mx, 460);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 16px "JetBrains Mono", monospace';
+          const outText = m.isUtility
+            ? m.getUtility(totalHp, totalStr, effectiveAbi)
+            : `${(m.baseDmg * (m.strRatio * strMult + m.abiRatio * abiMult)).toFixed(1)} DMG`;
+          ctx.fillText(outText.slice(0, 28), mx, 486);
+        });
+
+        drawRoundRect(ctx, statsX, 528, 659, 86, 12);
+        ctx.fillStyle = `${activeTheme.accent}12`;
+        ctx.fill();
+        ctx.strokeStyle = `${activeTheme.accent}44`;
+        ctx.stroke();
+        ctx.fillStyle = activeTheme.accent;
         ctx.font = 'bold 11px "JetBrains Mono", monospace';
-        ctx.fillText(sc.label, sx + 16, 240);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 34px "Space Grotesk", sans-serif';
-        ctx.fillText(String(sc.val), sx + 16, 282);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '12px "JetBrains Mono", monospace';
-        ctx.fillText(sc.sub, sx + 16, 304);
-      });
+        ctx.fillText(accMode === 'select' ? 'EQUIPPED ACCESSORIES' : 'CUSTOM GEAR BONUSES', statsX + 18, 554);
 
-      drawRoundRect(ctx, statsX, 336, 659, 174, 12);
-      ctx.fillStyle = 'rgba(255,255,255,0.035)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-      ctx.stroke();
-      ctx.fillStyle = activeTheme.accent;
-      ctx.font = 'bold 12px "JetBrains Mono", monospace';
-      ctx.fillText('COMBAT TELEMETRY SUMMARY', statsX + 18, 364);
+        const gearText =
+          accMode === 'select'
+            ? equippedAccessories.length > 0
+              ? equippedAccessories.map((id) => ACCESSORY_DATABASE.find((a) => a.id === id)?.name).filter(Boolean).join(', ')
+              : 'None Equipped'
+            : `${formatSignedStat(acc.hp, 'HP')} • ${formatSignedStat(acc.str, 'STR')} • ${formatSignedStat(acc.abi, 'ABI')}`;
+        ctx.fillStyle = '#f3f4f6';
+        ctx.font = '14px "Inter", sans-serif';
+        ctx.fillText(gearText.slice(0, 74), statsX + 18, 580);
 
-      const teleItems = [
-        { k: 'Est. Max HP', v: `${estMaxHp} HP`, c: '#34d399' },
-        { k: 'Guard Pool Bonus', v: `+${guardBonusPct}%`, c: activeTheme.accent },
-        { k: 'Strength Mult', v: `${strMult.toFixed(2)}×`, c: '#fb7185' },
-        { k: 'Ability Mult', v: `${abiMult.toFixed(2)}×`, c: '#38bdf8' }
-      ];
-      teleItems.forEach((ti, i) => {
-        const tx = statsX + 18 + i * 160;
-        ctx.fillStyle = '#8b94a5';
-        ctx.font = '11px "Inter", sans-serif';
-        ctx.fillText(ti.k, tx, 392);
-        ctx.fillStyle = ti.c;
-        ctx.font = 'bold 20px "JetBrains Mono", monospace';
-        ctx.fillText(ti.v, tx, 418);
-      });
+        const filename = `stat_out_${colorPreset}_${activeTpl.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_lv${level}.png`;
+        const dataUrl = canvas.toDataURL('image/png');
+        const base64 = dataUrl.split(',')[1];
+        const binStr = atob(base64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i += 1) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'image/png' });
+        const blobUrl = URL.createObjectURL(blob);
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-      ctx.beginPath();
-      ctx.moveTo(statsX + 18, 434);
-      ctx.lineTo(statsX + 641, 434);
-      ctx.stroke();
+        let file = null;
+        let canShareFile = false;
+        try {
+          file = new File([blob], filename, { type: 'image/png' });
+          canShareFile = Boolean(typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] }));
+        } catch {
+          canShareFile = false;
+        }
 
-      const moves = useUniversalDmg ? UNIVERSAL_MOVES : activeTpl.moves;
-      moves.slice(0, 2).forEach((m, i) => {
-        const mx = statsX + 18 + i * 320;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '12px "Inter", sans-serif';
-        ctx.fillText(m.name.slice(0, 32), mx, 460);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 16px "JetBrains Mono", monospace';
-        const outText = m.isUtility
-          ? m.getUtility(totalHp, totalStr, effectiveAbi)
-          : `${(m.baseDmg * (m.strRatio * strMult + m.abiRatio * abiMult)).toFixed(1)} DMG`;
-        ctx.fillText(outText.slice(0, 28), mx, 486);
-      });
+        const isMobile =
+          typeof window !== 'undefined' &&
+          (window.matchMedia('(max-width: 1023px)').matches ||
+            /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''));
 
-      drawRoundRect(ctx, statsX, 528, 659, 86, 12);
-      ctx.fillStyle = `${activeTheme.accent}12`;
-      ctx.fill();
-      ctx.strokeStyle = `${activeTheme.accent}44`;
-      ctx.stroke();
-      ctx.fillStyle = activeTheme.accent;
-      ctx.font = 'bold 11px "JetBrains Mono", monospace';
-      ctx.fillText(accMode === 'select' ? 'EQUIPPED ACCESSORIES' : 'CUSTOM GEAR BONUSES', statsX + 18, 554);
+        if (isMobile) {
+          setPngModal((prev) => {
+            if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
+            return { dataUrl, blobUrl, file, filename, canShareFile };
+          });
+          showToast('PNG build card ready!');
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = blobUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+          showToast(`Saved ${activeTheme.shortLabel} PNG build card!`);
+        }
+      };
 
-      const gearText =
-        accMode === 'select'
-          ? equippedAccessories.length > 0
-            ? equippedAccessories.map((id) => ACCESSORY_DATABASE.find((a) => a.id === id)?.name).filter(Boolean).join(', ')
-            : 'None Equipped'
-          : `${formatSignedStat(acc.hp, 'HP')} • ${formatSignedStat(acc.str, 'STR')} • ${formatSignedStat(acc.abi, 'ABI')}`;
-      ctx.fillStyle = '#f3f4f6';
-      ctx.font = '14px "Inter", sans-serif';
-      ctx.fillText(gearText.slice(0, 74), statsX + 18, 580);
-
-      const link = document.createElement('a');
-      link.download = `stat_out_${colorPreset}_${activeTpl.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_lv${level}.png`;
-      link.href = canvas.toDataURL('image/png');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast(`Saved ${activeTheme.shortLabel} PNG build card!`);
+      const svgNode = standExportIconRef.current?.querySelector('svg');
+      if (svgNode && typeof XMLSerializer !== 'undefined') {
+        try {
+          const svgMarkup = new XMLSerializer().serializeToString(svgNode);
+          const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+          const standImg = new Image();
+          standImg.onload = () => drawRestAndExport(standImg);
+          standImg.onerror = () => drawRestAndExport(null);
+          standImg.src = svgDataUrl;
+          return;
+        } catch {
+          // Fall through to synchronous export without SVG image
+        }
+      }
+      drawRestAndExport(null);
     } catch {
       showToast('Could not export PNG card.');
     }
   };
 
   const exportBuildAsPdf = () => {
-    if (activeView !== 'builder') switchView('builder');
+    setThemeMenuOpen(false);
+    setCmdOpen(false);
+    if (pngModal) closePngModal();
     showToast('Opening print dialog — choose "Save as PDF".');
-    setTimeout(() => window.print(), 180);
+    requestAnimationFrame(() => {
+      window.print();
+    });
   };
 
   // Filtered lists
@@ -2616,7 +2714,6 @@ export default function App() {
   const rHp = clampR(totalHp);
   const rStr = clampR(totalStr);
   const triRadarPoints = `${lerp(cx, 210, rAbi).toFixed(1)},${lerp(cy, 74, rAbi).toFixed(1)} ${lerp(cx, 92, rHp).toFixed(1)},${lerp(cy, 278, rHp).toFixed(1)} ${lerp(cx, 328, rStr).toFixed(1)},${lerp(cy, 278, rStr).toFixed(1)}`;
-  const standWords = activeTpl.name.split(' ');
 
   // SVG Math for Stat Composition Ring
   const outerC = 2 * Math.PI * 92;
@@ -2742,8 +2839,9 @@ export default function App() {
   }, [cmdQuery]);
 
   return (
+    <>
     <div
-      className="min-h-screen text-[#f3f4f6] flex flex-col lg:flex-row font-sans antialiased transition-colors duration-300 relative"
+      className="stat-out-screen-only min-h-screen text-[#f3f4f6] flex flex-col lg:flex-row font-sans antialiased transition-colors duration-300 relative"
       style={{
         backgroundColor: activeTheme.bgCanvas,
         backgroundImage: `
@@ -2824,7 +2922,7 @@ export default function App() {
             onClick={() => switchView('home')}
             title="STAT OUT — Home"
             aria-label="STAT OUT Home"
-            className="group relative w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 hover:scale-105"
+            className="group relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 hover:scale-105 active:scale-90"
             style={{
               background: 'rgba(255,255,255,0.08)',
               border: '1px solid rgba(255,255,255,0.12)'
@@ -2844,7 +2942,7 @@ export default function App() {
           <div className="hidden lg:block w-6 h-px bg-white/10 my-0.5" />
 
           {/* Icon-Only Navigation Items with Circular Active Pill */}
-          <nav className="flex flex-row lg:flex-col items-center gap-1 lg:gap-2">
+          <nav className="flex flex-row lg:flex-col items-center gap-0.5 sm:gap-1 lg:gap-2">
             {navItems.map(({ key, label, Icon }) => {
               const active = activeView === key;
               return (
@@ -2854,7 +2952,7 @@ export default function App() {
                   onClick={() => switchView(key)}
                   aria-label={label}
                   title={label}
-                  className={`group relative w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 ${
+                  className={`group relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 ${
                     active ? 'scale-105 shadow-[0_8px_24px_rgba(0,0,0,0.45)]' : 'text-[#8b94a5] hover:text-white hover:bg-white/[0.08]'
                   }`}
                   style={
@@ -2867,7 +2965,7 @@ export default function App() {
                       : undefined
                   }
                 >
-                  {renderIcon(Icon, { className: 'w-[18px] h-[18px] shrink-0' })}
+                  {renderIcon(Icon, { className: 'w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] shrink-0' })}
                   {/* Hover Tooltip Label */}
                   <span className="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 whitespace-nowrap px-2.5 py-1 rounded-md bg-[#15181e] border border-[#252a35] text-[11px] font-medium text-white shadow-xl z-50">
                     {label}
@@ -2885,12 +2983,14 @@ export default function App() {
               type="button"
               onClick={() => setThemeMenuOpen((prev) => !prev)}
               aria-expanded={themeMenuOpen}
+              aria-haspopup="menu"
               aria-label="Open JoJo Part 1–5 color presets"
               title={`Theme: ${activeTheme.label}`}
-              className="group relative w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 border"
+              className="group relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-90 border"
               style={{
-                background: themeMenuOpen ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)',
-                borderColor: themeMenuOpen ? activeTheme.accent : 'rgba(255,255,255,0.1)'
+                background: themeMenuOpen ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
+                borderColor: themeMenuOpen ? activeTheme.accent : 'rgba(255,255,255,0.12)',
+                boxShadow: themeMenuOpen ? `0 0 0 2px ${activeTheme.accent}44` : undefined
               }}
             >
               <JoestarStarIcon className="w-5 h-5" color="#c0395b" />
@@ -2898,36 +2998,6 @@ export default function App() {
                 {activeTheme.shortLabel}
               </span>
             </button>
-
-            {themeMenuOpen && (
-              <div
-                className="fixed lg:absolute bottom-20 lg:bottom-0 right-4 lg:right-auto lg:left-[calc(100%+14px)] w-56 p-1.5 rounded-xl border shadow-2xl space-y-1 z-50 backdrop-blur-xl"
-                style={{ backgroundColor: `${activeTheme.bgSurface}f5`, borderColor: activeTheme.border }}
-              >
-                <div className="px-2 pt-1 pb-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[#646d7e]">
-                  JoJo Theme Presets
-                </div>
-                {Object.values(JOJO_COLOR_PRESETS).map((p) => {
-                  const isSelected = colorPreset === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleSelectTheme(p.id)}
-                      className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left text-xs transition border ${
-                        isSelected ? 'bg-white/[0.08] border-white/20 text-white' : 'bg-transparent border-transparent text-[#cbd5e1] hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.accent }} />
-                        <span className="truncate font-medium">{p.label}</span>
-                      </span>
-                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0" style={{ color: p.accent }} />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
       </aside>
@@ -3388,69 +3458,124 @@ export default function App() {
                     <svg viewBox="0 0 420 420" className="w-full max-w-[440px] aspect-square overflow-visible" role="img" aria-label="Interactive Stat Triangle Constellation">
                       <defs>
                         <radialGradient id="triCenterGlow" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#f5df18" stopOpacity="0.22" />
-                          <stop offset="60%" stopColor="#f5df18" stopOpacity="0.06" />
+                          <stop offset="0%" stopColor={activeTpl.auraColor} stopOpacity="0.24" />
+                          <stop offset="55%" stopColor={activeTheme.accent} stopOpacity="0.08" />
                           <stop offset="100%" stopColor="#0a0b0e" stopOpacity="0" />
                         </radialGradient>
                         <linearGradient id="triFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#f5df18" stopOpacity="0.9" />
-                          <stop offset="50%" stopColor="#d4af37" stopOpacity="0.55" />
-                          <stop offset="100%" stopColor="#f5df18" stopOpacity="0.85" />
+                          <stop offset="0%" stopColor={activeTheme.accent} stopOpacity="0.9" />
+                          <stop offset="50%" stopColor={activeTpl.auraColor} stopOpacity="0.65" />
+                          <stop offset="100%" stopColor={activeTheme.accent} stopOpacity="0.85" />
                         </linearGradient>
                       </defs>
 
-                      <circle cx="210" cy="210" r="196" fill="url(#triCenterGlow)" />
-                      <circle cx="210" cy="210" r="184" fill="none" stroke="rgba(245,223,24,0.12)" strokeWidth="1" />
-                      <circle cx="210" cy="210" r="168" fill="none" stroke="rgba(245,223,24,0.22)" strokeWidth="1" strokeDasharray="2 7" />
-                      <circle cx="210" cy="210" r="146" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-                      <circle cx="210" cy="210" r="108" fill="none" stroke="rgba(245,223,24,0.22)" strokeWidth="1" />
-                      <circle cx="210" cy="210" r="76" fill="none" stroke="rgba(245,223,24,0.14)" strokeWidth="0.9" strokeDasharray="4 6" />
+                      {/* Dynamic Orbital Rings & Breathing Celestial Field */}
+                      <g transform="translate(210, 210)">
+                        <g className="constellation-breathe">
+                          <circle cx="0" cy="0" r="196" fill="url(#triCenterGlow)" />
+                        </g>
 
-                      <line x1="210" y1="26" x2="210" y2="394" stroke="rgba(245,223,24,0.07)" strokeWidth="1" />
-                      <line x1="48" y1="118" x2="372" y2="302" stroke="rgba(245,223,24,0.07)" strokeWidth="1" />
-                      <line x1="372" y1="118" x2="48" y2="302" stroke="rgba(245,223,24,0.07)" strokeWidth="1" />
+                        {/* Outer Astrolabe Ring with Orbiting Star Pips */}
+                        <g className="constellation-orbit-slow-cw">
+                          <circle cx="0" cy="0" r="184" fill="none" stroke={activeTheme.accent} strokeOpacity="0.16" strokeWidth="1" />
+                          <circle cx="0" cy="-184" r="2.6" fill={activeTheme.accent} fillOpacity="0.85" />
+                          <circle cx="159.3" cy="92" r="2.2" fill={activeTpl.auraColor} fillOpacity="0.8" />
+                          <circle cx="-159.3" cy="92" r="2.2" fill={activeTheme.secondary} fillOpacity="0.8" />
+                        </g>
 
-                      <polygon points="210,74 92,278 328,278" fill="rgba(245,223,24,0.03)" stroke="url(#triFrameGrad)" strokeWidth="2.2" />
-                      <polygon points="210,92 108,269 312,269" fill="none" stroke="rgba(245,223,24,0.25)" strokeWidth="0.9" />
-                      <polygon points={triRadarPoints} fill={`${activeTpl.auraColor}30`} stroke={activeTpl.auraColor} strokeWidth="1.8" />
+                        {/* Counter-Rotating Dashed Track */}
+                        <g className="constellation-orbit-med-ccw">
+                          <circle cx="0" cy="0" r="168" fill="none" stroke={activeTheme.accent} strokeOpacity="0.28" strokeWidth="1.1" strokeDasharray="3 8" />
+                        </g>
 
-                      <g transform="translate(210, 212)">
-                        <circle cx="0" cy="0" r="34" fill="rgba(10,12,16,0.72)" stroke="rgba(245,223,24,0.3)" strokeWidth="1" />
-                        <text x="0" y="-4" textAnchor="middle" fill={activeTpl.auraColor} fontSize="8.5" fontWeight="600" letterSpacing="0.8">
-                          {standWords[0]}
-                        </text>
-                        <text x="0" y="9" textAnchor="middle" fill="#94a3b8" fontSize="6.8" letterSpacing="0.8">
-                          {standWords.slice(1).join(' ').slice(0, 11) || activeTpl.primaryStat.toUpperCase()}
-                        </text>
-                        <text x="0" y="21" textAnchor="middle" fill="#f5df18" fontSize="6.2" letterSpacing="0.6">
-                          {remaining} SP LEFT
-                        </text>
+                        {/* Segmented Sweeping Harmonic Arcs */}
+                        <g className="constellation-orbit-arc-cw">
+                          <circle cx="0" cy="0" r="146" fill="none" stroke={activeTpl.auraColor} strokeOpacity="0.2" strokeWidth="1.2" strokeDasharray="44 18 10 18" />
+                        </g>
+
+                        {/* Mid Resonance Ring & Counter-Orbiting Sparks */}
+                        <g className="constellation-breathe">
+                          <circle cx="0" cy="0" r="108" fill="none" stroke={activeTheme.accent} strokeOpacity="0.24" strokeWidth="1" />
+                        </g>
+                        <g className="constellation-orbit-med-ccw">
+                          <circle cx="0" cy="-108" r="2" fill={activeTpl.auraColor} fillOpacity="0.85" />
+                          <circle cx="0" cy="108" r="2" fill={activeTheme.accent} fillOpacity="0.85" />
+                        </g>
+
+                        {/* Inner Runic Dashed Ring */}
+                        <g className="constellation-orbit-inner-ccw">
+                          <circle cx="0" cy="0" r="76" fill="none" stroke={activeTpl.auraColor} strokeOpacity="0.24" strokeWidth="1" strokeDasharray="5 7" />
+                        </g>
+                      </g>
+
+                      <line x1="210" y1="26" x2="210" y2="394" stroke={activeTheme.accent} strokeOpacity="0.08" strokeWidth="1" />
+                      <line x1="48" y1="118" x2="372" y2="302" stroke={activeTheme.accent} strokeOpacity="0.08" strokeWidth="1" />
+                      <line x1="372" y1="118" x2="48" y2="302" stroke={activeTheme.accent} strokeOpacity="0.08" strokeWidth="1" />
+
+                      <polygon points="210,74 92,278 328,278" fill={`${activeTheme.accent}08`} stroke="url(#triFrameGrad)" strokeWidth="2.2" />
+                      <polygon points="210,92 108,269 312,269" fill="none" stroke={activeTheme.accent} strokeOpacity="0.25" strokeWidth="0.9" />
+                      <polygon
+                        points={triRadarPoints}
+                        fill={`${activeTpl.auraColor}30`}
+                        stroke={activeTpl.auraColor}
+                        strokeWidth="1.9"
+                        style={{ transition: 'all 0.32s cubic-bezier(0.16, 1, 0.3, 1)' }}
+                      />
+
+                      {/* Center Stand Emblem Medallion */}
+                      <g transform="translate(210, 210)">
+                        <g className="constellation-halo-pulse">
+                          <circle cx="0" cy="0" r="42" fill={`${activeTpl.auraColor}16`} stroke={activeTpl.auraColor} strokeOpacity="0.48" strokeWidth="1.2" />
+                        </g>
+                        <g className="constellation-orbit-bezel-cw">
+                          <circle cx="0" cy="0" r="37" fill="none" stroke={activeTheme.accent} strokeOpacity="0.58" strokeWidth="1.1" strokeDasharray="7 5" />
+                        </g>
+                        <circle cx="0" cy="0" r="32" fill="#0b0d13" stroke={activeTpl.auraColor} strokeWidth="1.8" />
+                        <StandTarotIcon
+                          standKey={activeStand}
+                          color={activeTpl.auraColor}
+                          x={-20}
+                          y={-20}
+                          width={40}
+                          height={40}
+                          className=""
+                        />
                       </g>
 
                       {/* Orbiting Level Nodes */}
                       {[
-                        { lv: 50, sp: '150 SP', x: 72, y: 132, r: 18 },
-                        { lv: 75, sp: '225 SP', x: 348, y: 132, r: 18 },
-                        { lv: 100, sp: '300 SP', x: 210, y: 358, r: 20 }
-                      ].map((n) => (
-                        <g
-                          key={n.lv}
-                          transform={`translate(${n.x}, ${n.y})`}
-                          className="cursor-pointer hover:opacity-100 opacity-90"
-                          onClick={() => {
-                            setLevel(n.lv);
-                            showToast(`Level set to ${n.lv}`);
-                          }}
-                        >
-                          <circle cx="0" cy="0" r={n.r} fill="#101216" stroke={level === n.lv ? '#f5df18' : 'rgba(245,223,24,0.4)'} strokeWidth={level === n.lv ? 1.8 : 1.1} />
-                          <text x="0" y="-1" textAnchor="middle" fill={level === n.lv ? '#f5df18' : '#e2e8f0'} fontSize="7.4" fontFamily="monospace">
-                            LV.{n.lv}
-                          </text>
-                          <text x="0" y="8" textAnchor="middle" fill="#8b94a5" fontSize="5.4" fontFamily="monospace">
-                            {n.sp}
-                          </text>
-                        </g>
-                      ))}
+                        { lv: 50, sp: '150 SP', x: 72, y: 132, r: 18, floatCls: 'constellation-float-1' },
+                        { lv: 75, sp: '225 SP', x: 348, y: 132, r: 18, floatCls: 'constellation-float-2' },
+                        { lv: 100, sp: '300 SP', x: 210, y: 358, r: 20, floatCls: 'constellation-float-3' }
+                      ].map((n) => {
+                        const isLv = level === n.lv;
+                        return (
+                          <g
+                            key={n.lv}
+                            transform={`translate(${n.x}, ${n.y})`}
+                            className="cursor-pointer hover:opacity-100 opacity-90"
+                            onClick={() => {
+                              setLevel(n.lv);
+                              showToast(`Level set to ${n.lv}`);
+                            }}
+                          >
+                            <g className={n.floatCls}>
+                              {isLv && (
+                                <g className="constellation-orbit-bezel-cw">
+                                  <circle cx="0" cy="0" r={n.r + 4} fill="none" stroke={activeTheme.accent} strokeOpacity="0.7" strokeWidth="1.1" strokeDasharray="4 4" />
+                                </g>
+                              )}
+                              <circle cx="0" cy="0" r={n.r} fill="#101216" stroke={isLv ? activeTheme.accent : `${activeTheme.accent}66`} strokeWidth={isLv ? 1.8 : 1.1} />
+                              <text x="0" y="-1" textAnchor="middle" fill={isLv ? activeTheme.accent : '#e2e8f0'} fontSize="7.4" fontFamily="monospace">
+                                LV.{n.lv}
+                              </text>
+                              <text x="0" y="8" textAnchor="middle" fill="#8b94a5" fontSize="5.4" fontFamily="monospace">
+                                {n.sp}
+                              </text>
+                            </g>
+                          </g>
+                        );
+                      })}
 
                       {/* Clickable Stat Vertex Medallions */}
                       <g
@@ -3461,8 +3586,13 @@ export default function App() {
                           showToast('+10 Ability invested');
                         }}
                       >
+                        <g className="constellation-halo-pulse">
+                          <circle cx="0" cy="0" r="35" fill="none" stroke="#38bdf8" strokeOpacity={effectiveAbi >= STAT_SOFT_CAP ? '0.65' : '0.28'} strokeWidth="1.2" />
+                        </g>
                         <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#38bdf8" strokeWidth="2" />
-                        <circle cx="0" cy="0" r="26" fill="rgba(56,189,248,0.12)" stroke="rgba(245,223,24,0.45)" strokeWidth="0.9" />
+                        <g className="constellation-orbit-vertex-cw">
+                          <circle cx="0" cy="0" r="26" fill="rgba(56,189,248,0.12)" stroke={activeTheme.accent} strokeOpacity="0.55" strokeWidth="0.95" strokeDasharray="6 4" />
+                        </g>
                         <text x="0" y="-6" textAnchor="middle" fill="#38bdf8" fontSize="7" fontFamily="monospace" letterSpacing="1">
                           ABI
                         </text>
@@ -3479,8 +3609,13 @@ export default function App() {
                           showToast('+10 Health invested');
                         }}
                       >
+                        <g className="constellation-halo-pulse">
+                          <circle cx="0" cy="0" r="35" fill="none" stroke="#34d399" strokeOpacity={totalHp >= STAT_SOFT_CAP ? '0.65' : '0.28'} strokeWidth="1.2" />
+                        </g>
                         <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#34d399" strokeWidth="2" />
-                        <circle cx="0" cy="0" r="26" fill="rgba(52,211,153,0.12)" stroke="rgba(245,223,24,0.45)" strokeWidth="0.9" />
+                        <g className="constellation-orbit-vertex-cw">
+                          <circle cx="0" cy="0" r="26" fill="rgba(52,211,153,0.12)" stroke={activeTheme.accent} strokeOpacity="0.55" strokeWidth="0.95" strokeDasharray="6 4" />
+                        </g>
                         <text x="0" y="-6" textAnchor="middle" fill="#34d399" fontSize="7" fontFamily="monospace" letterSpacing="1">
                           HP
                         </text>
@@ -3497,8 +3632,13 @@ export default function App() {
                           showToast('+10 Strength invested');
                         }}
                       >
+                        <g className="constellation-halo-pulse">
+                          <circle cx="0" cy="0" r="35" fill="none" stroke="#fb7185" strokeOpacity={totalStr >= STAT_SOFT_CAP ? '0.65' : '0.28'} strokeWidth="1.2" />
+                        </g>
                         <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#fb7185" strokeWidth="2" />
-                        <circle cx="0" cy="0" r="26" fill="rgba(251,113,133,0.12)" stroke="rgba(245,223,24,0.45)" strokeWidth="0.9" />
+                        <g className="constellation-orbit-vertex-cw">
+                          <circle cx="0" cy="0" r="26" fill="rgba(251,113,133,0.12)" stroke={activeTheme.accent} strokeOpacity="0.55" strokeWidth="0.95" strokeDasharray="6 4" />
+                        </g>
                         <text x="0" y="-6" textAnchor="middle" fill="#fb7185" fontSize="7" fontFamily="monospace" letterSpacing="1">
                           STR
                         </text>
@@ -4575,6 +4715,147 @@ export default function App() {
         </div>
       )}
 
+      {/* Hidden SVG source for crisp Stand Icon serialization onto PNG Canvas */}
+      <div ref={standExportIconRef} className="hidden" aria-hidden="true">
+        <StandTarotIcon standKey={activeStand} color={activeTpl.auraColor || activeTheme.accent} width={72} height={72} className="" />
+      </div>
+
+      {/* Root-Level JoJo Color Preset Selector (immune to backdrop-filter fixed positioning traps on mobile) */}
+      {themeMenuOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setThemeMenuOpen(false);
+          }}
+          className="fixed inset-0 z-[75] bg-black/55 lg:bg-transparent backdrop-blur-[2px] lg:backdrop-blur-none print:hidden"
+        >
+          <div
+            role="menu"
+            aria-label="JoJo Theme Presets"
+            className="fixed top-[72px] right-3 left-3 max-w-xs ml-auto sm:left-auto sm:right-4 sm:w-64 lg:top-auto lg:bottom-8 lg:left-[96px] lg:right-auto lg:w-60 p-2 rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.8)] space-y-1 backdrop-blur-xl"
+            style={{ backgroundColor: `${activeTheme.bgSurface}f8`, borderColor: `${activeTheme.accent}55` }}
+          >
+            <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5 border-b border-white/10">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: activeTheme.accent }}>
+                JoJo Theme Presets
+              </span>
+              <button
+                type="button"
+                onClick={() => setThemeMenuOpen(false)}
+                aria-label="Close color presets"
+                className="p-1 rounded-md text-[#8b94a5] hover:text-white hover:bg-white/10 transition"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {Object.values(JOJO_COLOR_PRESETS).map((p) => {
+              const isSelected = colorPreset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={isSelected}
+                  onClick={() => handleSelectTheme(p.id)}
+                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2.5 lg:py-2 rounded-xl text-left text-xs transition active:scale-[0.98] border ${
+                    isSelected ? 'bg-white/[0.1] border-white/25 text-white' : 'bg-transparent border-transparent text-[#cbd5e1] hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center -space-x-1 shrink-0">
+                      <span className="w-3.5 h-3.5 rounded-full ring-1 ring-black/60" style={{ backgroundColor: p.accent }} />
+                      <span className="w-2.5 h-2.5 rounded-full ring-1 ring-black/60" style={{ backgroundColor: p.secondary }} />
+                    </span>
+                    <span className="truncate font-medium">{p.label}</span>
+                  </span>
+                  {isSelected && <Check className="w-4 h-4 shrink-0" style={{ color: p.accent }} />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile-Friendly PNG Build Card Save / Share Sheet */}
+      {pngModal && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePngModal();
+          }}
+          className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 print:hidden"
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border p-4 space-y-3.5 shadow-2xl"
+            style={{ backgroundColor: activeTheme.bgSurface, borderColor: `${activeTheme.accent}55` }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: activeTheme.accent }}>
+                  PNG Build Card Ready
+                </div>
+                <div className="text-sm font-semibold text-white truncate">{activeTpl.name} • Lv.{level}</div>
+              </div>
+              <button
+                type="button"
+                onClick={closePngModal}
+                aria-label="Close PNG preview"
+                className="p-1.5 rounded-lg bg-[#0d0f13] border border-[#252a35] text-[#8b94a5] hover:text-white transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-white/15 bg-[#090b0f]">
+              <img
+                src={pngModal.dataUrl}
+                alt={`${activeTpl.name} build card`}
+                className="w-full h-auto block select-auto"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              {pngModal.canShareFile && pngModal.file && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.share({
+                        files: [pngModal.file],
+                        title: `STAT OUT — ${activeTpl.name} (Lv.${level})`
+                      });
+                    } catch {
+                      // User cancelled share sheet
+                    }
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-mono font-semibold text-[#0c0e12] active:scale-[0.98] transition"
+                  style={{ backgroundColor: activeTheme.accent }}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Share / Save to Photos
+                </button>
+              )}
+              <a
+                href={pngModal.blobUrl}
+                download={pngModal.filename}
+                onClick={() => showToast('Downloading PNG build card...')}
+                className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-mono font-semibold active:scale-[0.98] transition border ${
+                  pngModal.canShareFile
+                    ? 'bg-[#0d0f13] text-white border-[#252a35] hover:border-white/30'
+                    : 'text-[#0c0e12] border-transparent'
+                }`}
+                style={!pngModal.canShareFile ? { backgroundColor: activeTheme.accent } : undefined}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PNG File
+              </a>
+            </div>
+
+            <p className="text-[11px] text-[#8b94a5] text-center leading-relaxed">
+              Tip: You can also <strong>touch &amp; hold</strong> the image above and tap <strong>Save to Photos</strong>.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Toast Notification */}
       <div
         className={`fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-md bg-[#15181e] border border-[#f5df18]/35 text-[#f5df18] text-xs shadow-xl flex items-center gap-2 transition-all duration-200 pointer-events-none print:hidden ${
@@ -4585,5 +4866,287 @@ export default function App() {
         <span>{toastMsg}</span>
       </div>
     </div>
+
+    {/* Dedicated Single-Page Print / PDF Build Dossier (Identical Crisp Layout on Mobile & Desktop) */}
+    <div className="stat-out-print-only">
+      <div
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
+          padding: '4px',
+          color: '#0f172a'
+        }}
+      >
+        {/* Top Banner */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            backgroundColor: '#0f172a',
+            color: '#f8fafc',
+            marginBottom: '12px',
+            breakInside: 'avoid'
+          }}
+        >
+          <div>
+            <div style={{ fontFamily: 'monospace', fontSize: '10px', letterSpacing: '0.14em', color: activeTheme.accent, textTransform: 'uppercase' }}>
+              STAT OUT • STAND OUT BUILD DOSSIER • UPD 2.0
+            </div>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
+              {activeTpl.name}
+            </div>
+            <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
+              {activePresetObj.label} • {activeTpl.archetype}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', fontFamily: 'monospace' }}>
+            <div
+              style={{
+                display: 'inline-block',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                backgroundColor: '#1e293b',
+                border: '1px solid #334155',
+                color: '#f8fafc',
+                fontSize: '11px',
+                fontWeight: 700
+              }}
+            >
+              LV.{level} • {allocated}/{budget} SP
+            </div>
+            <div style={{ fontSize: '10px', color: activeTheme.accent, marginTop: '6px', fontWeight: 700 }}>
+              PvP Tier: {activeTpl.pvpTier} | PvE Tier: {activeTpl.pveTier} • 226 Soft Cap
+            </div>
+          </div>
+        </div>
+
+        {/* Main Two-Column Grid (Fixed columns so mobile PDF never collapses into a tall 1-col stack) */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '215px minmax(0, 1fr)',
+            gap: '12px',
+            alignItems: 'stretch',
+            marginBottom: '12px',
+            breakInside: 'avoid'
+          }}
+        >
+          {/* Left: Vector Stat Constellation with Stand Centerpiece */}
+          <div
+            style={{
+              borderRadius: '12px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#0c0e14',
+              padding: '10px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <svg viewBox="0 0 420 420" style={{ width: '195px', height: '195px', display: 'block' }}>
+              <rect x="0" y="0" width="420" height="420" rx="22" fill="#0c0e14" />
+              <circle cx="210" cy="210" r="180" fill="none" stroke={activeTheme.accent} strokeOpacity="0.22" strokeWidth="1.2" />
+              <circle cx="210" cy="210" r="148" fill="none" stroke={activeTheme.accent} strokeOpacity="0.32" strokeWidth="1.2" strokeDasharray="4 7" />
+              <circle cx="210" cy="210" r="106" fill="none" stroke={activeTpl.auraColor} strokeOpacity="0.26" strokeWidth="1" />
+              <polygon points="210,74 92,278 328,278" fill="rgba(255,255,255,0.03)" stroke={activeTheme.accent} strokeOpacity="0.85" strokeWidth="2.2" />
+              <polygon points={triRadarPoints} fill={`${activeTpl.auraColor}44`} stroke={activeTpl.auraColor} strokeWidth="2.4" />
+
+              <g transform="translate(210, 210)">
+                <circle cx="0" cy="0" r="36" fill="none" stroke={activeTheme.accent} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="6 4" />
+                <circle cx="0" cy="0" r="31" fill="#0b0d13" stroke={activeTpl.auraColor} strokeWidth="2" />
+                <StandTarotIcon standKey={activeStand} color={activeTpl.auraColor} x={-19} y={-19} width={38} height={38} className="" />
+              </g>
+
+              <g transform="translate(210, 74)">
+                <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#38bdf8" strokeWidth="2.4" />
+                <text x="0" y="-6" textAnchor="middle" fill="#38bdf8" fontSize="8" fontFamily="monospace" fontWeight="700">ABI</text>
+                <text x="0" y="11" textAnchor="middle" fill="#ffffff" fontSize="15" fontFamily="monospace" fontWeight="700">{effectiveAbi}</text>
+              </g>
+              <g transform="translate(92, 278)">
+                <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#34d399" strokeWidth="2.4" />
+                <text x="0" y="-6" textAnchor="middle" fill="#34d399" fontSize="8" fontFamily="monospace" fontWeight="700">HP</text>
+                <text x="0" y="11" textAnchor="middle" fill="#ffffff" fontSize="15" fontFamily="monospace" fontWeight="700">{totalHp}</text>
+              </g>
+              <g transform="translate(328, 278)">
+                <circle cx="0" cy="0" r="31" fill="#0d0f14" stroke="#fb7185" strokeWidth="2.4" />
+                <text x="0" y="-6" textAnchor="middle" fill="#fb7185" fontSize="8" fontFamily="monospace" fontWeight="700">STR</text>
+                <text x="0" y="11" textAnchor="middle" fill="#ffffff" fontSize="15" fontFamily="monospace" fontWeight="700">{totalStr}</text>
+              </g>
+            </svg>
+            <div style={{ fontFamily: 'monospace', fontSize: '9.5px', color: '#cbd5e1', marginTop: '6px', textAlign: 'center' }}>
+              TOTAL ACTIVE: <strong style={{ color: '#ffffff' }}>{totalHp + totalStr + effectiveAbi}</strong> ({invSum} SP + {gearSum} Gear)
+            </div>
+          </div>
+
+          {/* Right: Stat Cards, Scaling Multipliers & Equipped Accessories */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
+              {[
+                { label: 'ACTIVE HEALTH', val: totalHp, detail: `${invHp} Inv ${formatSignedStat(acc.hp, 'Gear')}`, accentColor: '#059669', bgColor: '#ecfdf5', borderColor: '#a7f3d0' },
+                { label: 'ACTIVE STRENGTH', val: totalStr, detail: `${invStr} Inv ${formatSignedStat(acc.str, 'Gear')}`, accentColor: '#e11d48', bgColor: '#fff1f2', borderColor: '#fecdd3' },
+                { label: 'ACTIVE ABILITY', val: effectiveAbi, detail: `${invAbi} Inv ${formatSignedStat(acc.abi, 'Gear')}${acc.dioMult ? ' ×1.2' : ''}`, accentColor: '#0284c7', bgColor: '#f0f9ff', borderColor: '#bae6fd' }
+              ].map((sc) => (
+                <div
+                  key={sc.label}
+                  style={{
+                    padding: '9px 11px',
+                    borderRadius: '10px',
+                    backgroundColor: sc.bgColor,
+                    border: `1px solid ${sc.borderColor}`
+                  }}
+                >
+                  <div style={{ fontFamily: 'monospace', fontSize: '9.5px', fontWeight: 700, color: sc.accentColor }}>
+                    {sc.label}
+                  </div>
+                  <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a', lineHeight: 1.15, marginTop: '2px' }}>
+                    {sc.val}
+                  </div>
+                  <div style={{ fontFamily: 'monospace', fontSize: '9.5px', color: '#475569', marginTop: '2px' }}>
+                    {sc.detail}
+                  </div>
+                  <div style={{ fontFamily: 'monospace', fontSize: '9px', color: sc.val > STAT_SOFT_CAP ? '#e11d48' : '#059669', marginTop: '2px', fontWeight: 600 }}>
+                    {sc.val > STAT_SOFT_CAP ? `+${sc.val - STAT_SOFT_CAP} over 226 cap` : `${Math.round((sc.val / STAT_SOFT_CAP) * 100)}% of 226 cap`}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+                gap: '8px',
+                padding: '9px 12px',
+                borderRadius: '10px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1'
+              }}
+            >
+              {[
+                { k: 'Est. Max HP', v: `${estMaxHp} HP`, c: '#059669' },
+                { k: 'Guard Bonus', v: `+${guardBonusPct}%`, c: '#0f172a' },
+                { k: 'STR Mult', v: `${strMult.toFixed(2)}×`, c: '#e11d48' },
+                { k: 'ABI Mult', v: `${abiMult.toFixed(2)}×`, c: '#0284c7' },
+                { k: '226 Cap Check', v: overCap ? 'DR Active' : 'Optimal', c: overCap ? '#e11d48' : '#059669' }
+              ].map((m) => (
+                <div key={m.k}>
+                  <div style={{ fontSize: '9.5px', color: '#64748b' }}>{m.k}</div>
+                  <div style={{ fontFamily: 'monospace', fontSize: '13px', fontWeight: 700, color: m.c, marginTop: '2px' }}>{m.v}</div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                flex: 1,
+                padding: '10px 12px',
+                borderRadius: '10px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                fontSize: '10.5px',
+                lineHeight: 1.45
+              }}
+            >
+              <div style={{ fontFamily: 'monospace', fontSize: '9.5px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', marginBottom: '3px' }}>
+                {accMode === 'select' ? `Equipped Accessories (${equippedAccessories.length})` : 'Custom Accessory Bonuses'}
+              </div>
+              <div style={{ color: '#0f172a', fontWeight: 600 }}>
+                {accMode === 'select'
+                  ? equippedAccessories.length > 0
+                    ? equippedAccessories.map((id) => ACCESSORY_DATABASE.find((a) => a.id === id)?.name).filter(Boolean).join(' • ')
+                    : 'None Equipped'
+                  : `${formatSignedStat(acc.hp, 'HP')} • ${formatSignedStat(acc.str, 'STR')} • ${formatSignedStat(acc.abi, 'ABI')}`}
+              </div>
+              {acc.activeSets.length > 0 && (
+                <div style={{ color: '#0369a1', marginTop: '3px', fontWeight: 600 }}>
+                  Active Set Bonus: {acc.activeSets.map((s) => `${s.pairLabel} (${s.bonusText})`).join(' | ')}
+                </div>
+              )}
+              <div style={{ color: '#475569', marginTop: '4px' }}>
+                <strong>Recommended Loadout:</strong> {activeTpl.gearSummary}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Combat Telemetry & Move Scaling Table */}
+        <div
+          style={{
+            borderRadius: '12px',
+            border: '1px solid #cbd5e1',
+            backgroundColor: '#ffffff',
+            overflow: 'hidden',
+            breakInside: 'avoid'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 12px',
+              backgroundColor: '#f1f5f9',
+              borderBottom: '1px solid #cbd5e1'
+            }}
+          >
+            <span style={{ fontFamily: 'monospace', fontSize: '10px', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              Combat Telemetry • {useUniversalDmg ? 'Universal Baseline Kit' : `${activeTpl.name} Signature Kit`}
+            </span>
+            <span style={{ fontFamily: 'monospace', fontSize: '10px', color: '#334155' }}>
+              Top Hit: <strong>{topMoveDmg.toFixed(1)}</strong> ({topMoveName}) • Full Kit Sum: <strong>{totalComboDmg.toFixed(1)} DMG</strong>
+            </span>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10.5px' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                <th style={{ padding: '6px 12px', color: '#475569', fontWeight: 700 }}>Move / Ability</th>
+                <th style={{ padding: '6px 12px', color: '#475569', fontWeight: 700 }}>Scaling</th>
+                <th style={{ padding: '6px 12px', color: '#475569', fontWeight: 700, textAlign: 'right' }}>Estimated Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              {moves.map((m, idx) => {
+                const valText = m.isUtility
+                  ? m.getUtility(totalHp, totalStr, effectiveAbi)
+                  : `${(m.baseDmg * (m.strRatio * strMult + m.abiRatio * abiMult)).toFixed(1)} DMG`;
+                const scaleText = m.isUtility
+                  ? 'Utility / Duration'
+                  : `${m.baseDmg} Base (${Math.round(m.strRatio * 100)}% STR / ${Math.round(m.abiRatio * 100)}% ABI)`;
+                return (
+                  <tr key={m.name} style={{ borderTop: idx > 0 ? '1px solid #f1f5f9' : 'none' }}>
+                    <td style={{ padding: '6px 12px', fontWeight: 600, color: '#0f172a' }}>{m.name}</td>
+                    <td style={{ padding: '6px 12px', fontFamily: 'monospace', fontSize: '9.5px', color: '#64748b' }}>{scaleText}</td>
+                    <td style={{ padding: '6px 12px', fontFamily: 'monospace', fontWeight: 700, color: m.isUtility ? '#0284c7' : '#0f172a', textAlign: 'right' }}>
+                      {valText}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Print Footer */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: '8px',
+            fontFamily: 'monospace',
+            fontSize: '9px',
+            color: '#64748b'
+          }}
+        >
+          <span>STAT OUT — Stand Out Stat Spread Maker &amp; Calculator (UPD 2.0)</span>
+          <span>Theme: {activeTheme.label} • SP Remaining: {remaining}</span>
+        </div>
+      </div>
+    </div>
+    </>
   );
 }
