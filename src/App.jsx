@@ -2899,17 +2899,17 @@ export default function App() {
           className="flex flex-col items-center justify-center gap-0.5 w-12 h-7 rounded-b-lg bg-[#15181e] border border-t-0 border-[#f5df18]/40 text-[#f5df18] shadow-lg hover:h-8 hover:border-[#f5df18] transition-all cursor-grab active:cursor-grabbing"
         >
           <span className="w-4 h-0.5 rounded-full bg-[#f5df18]/50" />
-          <ChevronDown className="w-3.5 h-3.5" />
+         <ChevronDown className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Floating Vertical Pill Side Navbar */}
       <aside
-        className="w-full lg:w-[88px] shrink-0 flex lg:flex-col items-center justify-center lg:justify-center px-3 pt-3 lg:py-6 z-40 print:hidden lg:sticky lg:top-0 lg:h-screen"
+        className="w-full lg:w-[88px] shrink-0 flex lg:flex-col items-center justify-center lg:justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:py-6 z-40 print:hidden lg:sticky lg:top-0 lg:h-screen"
         aria-label="Floating Pill Navigation Dock"
       >
         <div
-          className="relative w-full max-w-[420px] lg:w-[60px] lg:max-w-none flex flex-row lg:flex-col items-center justify-between lg:justify-start gap-1 lg:gap-2.5 p-2 rounded-full border backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.55)] transition-colors duration-300"
+          className="relative w-full max-w-[420px] lg:w-[60px] lg:max-w-none flex flex-row lg:flex-col items-center justify-between lg:justify-start gap-0.5 sm:gap-1 lg:gap-2.5 p-1.5 sm:p-2 rounded-full border backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.55)] transition-colors duration-300 overflow-x-auto lg:overflow-visible"
           style={{
             background: `linear-gradient(180deg, ${activeTheme.bgSurface}f0 0%, ${activeTheme.bgSidebar}f5 55%, ${activeTheme.accent}18 100%)`,
             borderColor: 'rgba(255,255,255,0.12)',
@@ -5136,7 +5136,7 @@ export default function App() {
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            marginTop: '8px',
+            marginTop: '8px',	
             fontFamily: 'monospace',
             fontSize: '9px',
             color: '#64748b'
