@@ -1,7 +1,5 @@
 # STAT OUT — STAND OUT Stat Spread Maker & Calculator
 
-![STAT OUT Preview](./assets/stat-out-preview.png)
-
 **STAT OUT** is a web-based stat calculator, build planner, and reference hub dedicated to the Roblox game **STAND OUT** (Update 2.0).
 
 ## Disclaimer: Stat Presets & Estimates
