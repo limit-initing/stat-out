@@ -3089,15 +3089,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => switchView('builder')}
-                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none"
+                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none lg:-skew-x-4"
                     style={{
-                      transform: 'skewX(-4deg)',
                       borderColor: '#f5df18',
                       background: 'linear-gradient(160deg, #272208 0%, #141206 58%, #0c0e12 100%)',
                       boxShadow: '0 16px 36px rgba(0,0,0,0.6)'
                     }}
                   >
-                    <div style={{ transform: 'skewX(4deg)' }} className="flex flex-col justify-between h-full min-h-[250px] gap-4">
+                    <div className="lg:skew-x-4 flex flex-col justify-between h-full min-h-[250px] gap-4">
                       <div>
                         <span className="inline-block px-2 py-0.5 rounded bg-[#f5df18] text-[#0c0e12] font-mono text-[10px] font-bold uppercase tracking-wider mb-2">
                           01 • BUILDER
@@ -3159,15 +3158,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => switchView('library')}
-                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none"
+                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none lg:-skew-x-4"
                     style={{
-                      transform: 'skewX(-4deg)',
                       borderColor: '#34d399',
                       background: 'linear-gradient(160deg, #0b291e 0%, #071711 58%, #0c0e12 100%)',
                       boxShadow: '0 16px 36px rgba(0,0,0,0.6)'
                     }}
                   >
-                    <div style={{ transform: 'skewX(4deg)' }} className="flex flex-col justify-between h-full min-h-[250px] gap-4">
+                    <div className="lg:skew-x-4 flex flex-col justify-between h-full min-h-[250px] gap-4">
                       <div>
                         <span className="inline-block px-2 py-0.5 rounded bg-emerald-400 text-[#0c0e12] font-mono text-[10px] font-bold uppercase tracking-wider mb-2">
                           02 • LIBRARY
@@ -3232,15 +3230,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => switchView('accessories')}
-                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none"
+                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none lg:-skew-x-4"
                     style={{
-                      transform: 'skewX(-4deg)',
                       borderColor: '#fb7185',
                       background: 'linear-gradient(160deg, #2d0e15 0%, #17080c 58%, #0c0e12 100%)',
                       boxShadow: '0 16px 36px rgba(0,0,0,0.6)'
                     }}
                   >
-                    <div style={{ transform: 'skewX(4deg)' }} className="flex flex-col justify-between h-full min-h-[250px] gap-4">
+                    <div className="lg:skew-x-4 flex flex-col justify-between h-full min-h-[250px] gap-4">
                       <div>
                         <span className="inline-block px-2 py-0.5 rounded bg-rose-400 text-[#0c0e12] font-mono text-[10px] font-bold uppercase tracking-wider mb-2">
                           03 • GEAR
@@ -3297,15 +3294,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => switchView('guides')}
-                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none"
+                    className="group relative text-left p-4 sm:p-5 rounded-xl lg:rounded-none border-2 overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:z-20 focus:outline-none lg:-skew-x-4"
                     style={{
-                      transform: 'skewX(-4deg)',
                       borderColor: '#f59e0b',
                       background: 'linear-gradient(160deg, #2b1a07 0%, #160d04 58%, #0c0e12 100%)',
                       boxShadow: '0 16px 36px rgba(0,0,0,0.6)'
                     }}
                   >
-                    <div style={{ transform: 'skewX(4deg)' }} className="flex flex-col justify-between h-full min-h-[250px] gap-4">
+                    <div className="lg:skew-x-4 flex flex-col justify-between h-full min-h-[250px] gap-4">
                       <div>
                         <span className="inline-block px-2 py-0.5 rounded bg-amber-400 text-[#0c0e12] font-mono text-[10px] font-bold uppercase tracking-wider mb-2">
                           04 • GUIDES
