@@ -760,7 +760,79 @@ const UNIVERSAL_MOVES = [
   { name: 'Hybrid Signature Skill', baseDmg: 28, strRatio: 0.5, abiRatio: 0.5, tag: '50% STR / 50% ABI', note: 'Balanced stand rush/projectile' },
   { name: 'Pure Ability Ultimate', baseDmg: 38, strRatio: 0.0, abiRatio: 1.0, tag: '100% ABI', note: 'High-EX elemental/special burst' }
 ];
+// Optional PNG art slots: drop files into public/stands/ (missing PNGs auto-fallback to StandTarotIcon)
+const STAND_IMAGES = {
+  weatherReport: '/stands/weather-report.png',
+  starPlatinum: '/stands/star-platinum.png',
+  starPlatinumTheWorld: '/stands/star-platinum.png',
+  theWorld: '/stands/the-world.png',
+  theWorldAU: '/stands/the-world.png',
+  kingCrimson: '/stands/king-crimson.png',
+  crazyDiamond: '/stands/crazy-diamond.png',
+  whiteAlbum: '/stands/white-album.png',
+  hermitPurple: '/stands/hermit-purple.png',
+  theHand: '/stands/the-hand.png'
+};
 
+const STAND_PART_MAP = {
+  weatherReport: 'PART 6',
+  crazyDiamond: 'PART 4',
+  kingCrimson: 'PART 5',
+  starPlatinum: 'PART 3',
+  starPlatinumTheWorld: 'PART 4',
+  theWorld: 'PART 3',
+  theWorldAU: 'PART 7',
+  whiteAlbum: 'PART 5',
+  hermitPurple: 'PART 3',
+  theHand: 'PART 4',
+  theHustle: 'PART 9',
+  kraftWork: 'PART 5',
+  mandom: 'PART 7',
+  manhattanTransfer: 'PART 6',
+  novemberRain: 'PART 9',
+  badCompany: 'PART 4',
+  underWorld: 'PART 6',
+  theLock: 'PART 4',
+  mrPresident: 'PART 5',
+  harvest: 'PART 4',
+  heavensDoor: 'PART 4',
+  heavensDoorPrime: 'PART 4',
+  highwayStar: 'PART 4',
+  bigMouthStrikesAgain: 'PART 9',
+  beyondTheSea: 'PART 9',
+  burningDownTheHouse: 'PART 6',
+  catchTheRainbow: 'PART 7',
+  death13: 'PART 3',
+  emperor: 'PART 3',
+  kiss: 'PART 6',
+  magiciansRed: 'PART 3',
+  silverChariot: 'PART 3',
+  strengthStand: 'PART 3',
+  cheapTrick: 'PART 4',
+  gloryDays: 'PART 9',
+  notoriousBIG: 'PART 5',
+  rollingStones: 'PART 5',
+  sixPistols: 'PART 5',
+  smokeOnTheWater: 'PART 6',
+  superFly: 'PART 4',
+  theGratefulDead: 'PART 5',
+  tubularBells: 'PART 7',
+  walkingHeart: 'PART 8',
+  twoHundredBalloons: 'PART 9',
+  beachBoy: 'PART 5',
+  cinderella: 'PART 4',
+  heyYa: 'PART 7',
+  lyinEyes: 'PART 9',
+  smoothOperators: 'PART 9',
+  theMattekudasai: 'PART 9',
+  theSun: 'PART 3',
+  towerOfGray: 'PART 3',
+  yellowTemperance: 'PART 3',
+  yoYoMa: 'PART 6',
+  jojosapiens: 'SPECIAL',
+  dollyDagger: 'RANKED',
+  westEndGirl: 'PART 9'
+};
 const STAND_TEMPLATES = {
   weatherReport: {
     name: 'WEATHER REPORT', auraColor: '#7dd3fc', pvpTier: 'S', pveTier: 'S', primaryStat: 'abi',
@@ -1919,6 +1991,7 @@ export default function App() {
   const [cmdQuery, setCmdQuery] = useState('');
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [pngModal, setPngModal] = useState(null);
+  const [imgFailed, setImgFailed] = useState({});
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [headerManualCollapse, setHeaderManualCollapse] = useState(false);
 
@@ -4272,61 +4345,109 @@ export default function App() {
                 </div>
 
                 {/* Tarot Card Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {/* Monster-Club TCG Stand Card Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                   {filteredStands.map(([key, tpl], idx) => {
                     const isActive = key === activeStand;
                     const target = getInterpolatedTargetTotals(key, budget);
                     const numeral = ROMAN_NUMERALS[idx] || String(idx + 1);
+                    const partLabel = STAND_PART_MAP[key] || 'STAND';
+                    const cardFaceBg = `linear-gradient(155deg, ${tpl.auraColor} 0%, #1e1b4b 58%, ${activeTheme.secondary} 100%)`;
+                    const hasImage = Boolean(STAND_IMAGES[key] && !imgFailed[key]);
+
                     return (
                       <article
                         key={key}
                         onClick={() => applyStandTemplate(key, true, 'recommended')}
-                        className={`group p-2 rounded-2xl border cursor-pointer transition-all duration-200 hover:-translate-y-1.5 ${
-                          isActive ? 'border-[#f5df18] bg-gradient-to-b from-[#171a22] to-[#0d0f14] shadow-xl' : 'border-[#252a35] bg-gradient-to-b from-[#171a22] to-[#0d0f14] hover:border-[#f5df18]/40'
+                        className={`group relative rounded-2xl border-[3px] border-[#090b0f] bg-[#090b0f] p-2.5 cursor-pointer transition-all duration-200 hover:-translate-y-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.65)] ${
+                          isActive ? 'ring-2 ring-[#f5df18]' : 'hover:ring-2 hover:ring-white/30'
                         }`}
                       >
-                        <div className="rounded-xl border border-white/[0.08] bg-[#0c0e12]/60 p-3 h-full flex flex-col justify-between min-h-[290px]">
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="font-mono text-[11px] tracking-[0.14em]" style={{ color: tpl.auraColor }}>
+                        <div className="rounded-xl overflow-hidden border-2 border-[#090b0f] flex flex-col h-full min-h-[340px]">
+                          {/* Illustrated Artwork Window */}
+                          <div
+                            className="relative flex-1 p-3 flex flex-col justify-between overflow-hidden"
+                            style={{ background: cardFaceBg }}
+                          >
+                            {/* Swirling TCG Aura / Smoke Shapes */}
+                            <svg
+                              viewBox="0 0 240 200"
+                              className="pointer-events-none absolute inset-0 w-full h-full"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M-20 40 C55 15, 75 95, 145 65 C195 45, 225 10, 260 35 L260 120 C205 140, 165 95, 105 130 C55 160, 15 135, -20 155 Z"
+                                fill={tpl.auraColor}
+                                fillOpacity="0.45"
+                              />
+                              <path
+                                d="M-10 155 C45 125, 95 185, 160 150 C200 130, 230 150, 255 135 L255 215 L-10 215 Z"
+                                fill="#090b0f"
+                                fillOpacity="0.88"
+                              />
+                            </svg>
+
+                            {/* Card Title Header */}
+                            <div className="relative z-10 flex items-start justify-between gap-2">
+                              <span className="px-2 py-0.5 rounded bg-[#090b0f] text-white font-black italic uppercase text-[11px] tracking-wide leading-tight shadow">
+                                {tpl.name}
+                              </span>
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-[#090b0f]/90 font-mono text-[9px] font-bold shrink-0"
+                                style={{ color: tpl.auraColor }}
+                              >
                                 {numeral}
                               </span>
-                              <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] border ${getTierBadgeClasses(tpl.pvpTier)}`}>
-                                {tpl.pvpTier} / {tpl.pveTier}
+                            </div>
+
+                            {/* Center Artwork: PNG Art Slot w/ auto SVG fallback */}
+                            <div className="relative z-10 my-auto py-3 flex flex-col items-center justify-center">
+                              {hasImage ? (
+                                <div className="w-full max-w-[164px] h-[142px] flex items-end justify-center overflow-hidden">
+                                  <img
+                                    src={STAND_IMAGES[key]}
+                                    alt={tpl.name}
+                                    onError={() => setImgFailed((prev) => ({ ...prev, [key]: true }))}
+                                    className="max-h-full w-auto object-contain object-bottom drop-shadow-[0_6px_0_#090b0f] transition-transform duration-200 group-hover:scale-105"
+                                    loading="lazy"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-20 h-20 rounded-full border-[3px] border-[#090b0f] bg-[#090b0f] flex items-center justify-center shadow-[0_6px_0_#090b0f] transition-transform duration-200 group-hover:scale-105">
+                                  <StandTarotIcon standKey={key} color={tpl.auraColor} className="w-11 h-11" />
+                                </div>
+                              )}
+                              <span className="mt-2.5 px-2.5 py-0.5 rounded-full bg-[#090b0f]/85 border border-white/15 font-mono text-[9px] text-white/95">
+                                P:{tpl.pvpTier} • E:{tpl.pveTier}
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-center py-3 my-1 border-y border-white/[0.05]">
-                              <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center" style={{ background: `radial-gradient(circle, ${tpl.auraColor}20 0%, transparent 72%)` }}>
-                                <StandTarotIcon standKey={key} color={tpl.auraColor} className="w-8 h-8" />
-                              </div>
-                            </div>
-
-                            <div className="text-center my-2">
-                              <div className="text-sm font-semibold tracking-wider" style={{ color: tpl.auraColor }}>
-                                {tpl.name}
-                              </div>
-                              <div className="text-[11px] text-[#8b94a5] mt-0.5">{tpl.archetype}</div>
-                            </div>
-
-                            <p className="text-[11px] font-light text-[#cbd5e1] text-center line-clamp-3 leading-relaxed">{tpl.scalingSummary}</p>
+                            {/* Short Archetype & Scaling Line */}
+                            <p className="relative z-10 text-[10px] font-semibold text-white bg-[#090b0f]/85 rounded px-2 py-1.5 line-clamp-2 leading-snug">
+                              {tpl.archetype} — {tpl.scalingSummary}
+                            </p>
                           </div>
 
-                          <div className="mt-3 space-y-2">
-                            <div className="font-mono text-[9px] tracking-[0.14em] uppercase text-[#646d7e] text-center">Lv.{level} Target Active</div>
-                            <div className="grid grid-cols-3 gap-1 p-1.5 rounded bg-[#101216] border border-[#1e222b] font-mono text-[10px] text-center">
+                          {/* TCG Bottom Stat Strip */}
+                          <div className="bg-[#090b0f] px-3 py-2.5 text-white space-y-2">
+                            <div className="flex items-center justify-between gap-2 font-mono">
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded border border-white/30 text-[10px] font-bold text-[#f5df18]">
+                                {level}
+                              </span>
+                              <span className="text-sm font-black tracking-widest uppercase text-white">
+                                {partLabel}
+                              </span>
+                              <span className="text-[9px] text-[#94a3b8] uppercase">
+                                {isActive ? 'ACTIVE' : `SO-${String(idx + 1).padStart(2, '0')}`}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1 text-[9.5px] font-mono text-center bg-white/[0.05] rounded py-1 px-1">
                               <span className="text-emerald-400">{target.hp} HP</span>
                               <span className="text-rose-400">{target.str} STR</span>
                               <span className="text-sky-400">{target.abi} ABI</span>
                             </div>
-                            <button
-                              type="button"
-                              className={`w-full py-1.5 rounded font-mono text-[11px] border transition ${
-                                isActive ? 'bg-[#f5df18] border-[#f5df18] text-[#0c0e12] font-semibold' : 'bg-[#f5df18]/10 border-[#f5df18]/35 text-[#f5df18] hover:bg-[#f5df18]/20'
-                              }`}
-                            >
-                              {isActive ? 'Active Stand' : 'Select Stand'}
-                            </button>
                           </div>
                         </div>
                       </article>
